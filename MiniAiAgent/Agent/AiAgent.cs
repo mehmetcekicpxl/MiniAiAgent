@@ -68,19 +68,31 @@ public class AiAgent
         {
             if (!toolCall.Arguments.TryGetValue("fileName", out var fileName) || string.IsNullOrWhiteSpace(fileName))
             {
-                Console.WriteLine("Error: The model file name was not specified.");
-                return;
+                // Geef de fout terug aan het model zodat het zichzelf kan corrigeren
+                toolResultData = "ERROR: Je hebt geen bestandsnaam opgegeven. Vraag de gebruiker om de juiste bestandsnaam of gebruik ListFiles.";
             }
-
-            var filePath = Path.Combine(_projectDirectory, fileName);
-            if (!File.Exists(filePath))
+            else
             {
-                Console.WriteLine($"Error: The file '{fileName}' could not be found.");
-                return;
-            }
+                // Beveiligingscontrole: voorkom dat het model buiten de projectmap leest (Path Traversal)
+                var fullProjectPath = Path.GetFullPath(_projectDirectory);
+                var requestedPath = Path.GetFullPath(Path.Combine(_projectDirectory, fileName));
 
-            Console.WriteLine($"The file has been read: {fileName}");
-            toolResultData = _fileTool.ReadFile(filePath);
+                if (!requestedPath.StartsWith(fullProjectPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    toolResultData = "ERROR: Toegang geweigerd. Je mag alleen bestanden binnen de projectmap lezen.";
+                }
+                else if (!File.Exists(requestedPath))
+                {
+                    // Bestand bestaat niet: stuur een duidelijke foutmelding terug naar de LLM
+                    Console.WriteLine($"[Fout]: Bestand '{fileName}' niet gevonden. Fout wordt teruggestuurd naar het model...");
+                    toolResultData = $"ERROR: Het bestand '{fileName}' bestaat niet in de projectmap. Controleer de naam of stel voor om ListFiles te gebruiken.";
+                }
+                else
+                {
+                    Console.WriteLine($"Bestand gelezen: {fileName}");
+                    toolResultData = _fileTool.ReadFile(requestedPath);
+                }
+            }
         }
 
         var observationMessage = $"Tool '{toolCall.ToolName}' returned:\n{toolResultData}\nNow answer the user's question based on this.";
@@ -92,8 +104,6 @@ public class AiAgent
         Console.WriteLine("\n[Qwen3 Analysing the data and preparing a response...]");
         var finalAnswer = await _brain.ThinkWithHistoryAsync(_conversationHistory);
 
-        Console.WriteLine("\n[Qwen3: The Definitive Answer]:");
-        Console.WriteLine(finalAnswer);
 
         _conversationHistory.Add(new ChatMessage("assistant", finalAnswer));
     }

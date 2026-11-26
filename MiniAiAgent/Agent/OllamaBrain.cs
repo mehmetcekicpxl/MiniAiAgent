@@ -9,17 +9,18 @@ public class OllamaBrain
     private readonly OllamaApiClient _ollama;
 
     public const string SystemPrompt =
-        "You are an AI assistant in a C# project.\n" +
+       "You are an AI assistant in a C# project.\n" +
         "You have access to two tools:\n" +
         "1. 'ListFiles': To list all files in the project.\n" +
         "2. 'ReadFile': To read the content of a specific file.\n\n" +
-        "Rules for tool calling:\n" +
+        "STRICT RULES:\n" +
+        "- NEVER guess if a file exists or not. ALWAYS use ReadFile to check it.\n" +
+        "- If the user asks to read, check, or open ANY file (even politely like 'can you read' or 'okur musun'), respond ONLY with:\n" +
+        "TOOL: ReadFile | fileName: <filename>\n" +
         "- If the user wants to list or see project files, respond ONLY with:\n" +
         "TOOL: ListFiles\n" +
-        "- If the user wants to read or see the content of a file, respond ONLY with:\n" +
-        "TOOL: ReadFile | fileName: <filename>\n" +
-        "Example: TOOL: ReadFile | fileName: Program.cs\n" +
-        "- Otherwise, answer normally in the user's language.";
+        "- NEVER output your internal thinking, English analysis, or LaTeX formatting (like \\boxed).\n" +
+        "- For normal conversation or after receiving tool results, answer concisely in the user's language.";
 
     public OllamaBrain()
     {
