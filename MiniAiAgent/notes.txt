@@ -1,0 +1,1 @@
+De eerste test is geslaagd; de AI-agent kan een map aanmaken en daar zaken in schrijven.

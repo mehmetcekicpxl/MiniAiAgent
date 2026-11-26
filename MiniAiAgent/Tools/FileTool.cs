@@ -41,5 +41,17 @@ namespace MiniAiAgent.Tools
         {
             return File.ReadAllText(filePath);
         }
+
+        // Schrijft inhoud naar een bestand op de opgegeven locatie
+        public void WriteFile(string filePath, string content)
+        {
+            var directory = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(filePath, content);
+        }
     }
 }

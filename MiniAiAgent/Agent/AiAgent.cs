@@ -94,6 +94,49 @@ public class AiAgent
                 }
             }
         }
+        else if (toolCall.ToolName == "WriteFile")
+        {
+            if (!toolCall.Arguments.TryGetValue("fileName", out var fileName) ||
+                !toolCall.Arguments.TryGetValue("content", out var content) ||
+                string.IsNullOrWhiteSpace(fileName))
+            {
+                toolResultData = "ERROR: Bestandsnaam of inhoud ontbreekt voor WriteFile.";
+            }
+            else
+            {
+                // Beveiligingscontrole: voorkom schrijven buiten de projectmap
+                var fullProjectPath = Path.GetFullPath(_projectDirectory);
+                var requestedPath = Path.GetFullPath(Path.Combine(_projectDirectory, fileName));
+
+                if (!requestedPath.StartsWith(fullProjectPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    toolResultData = "ERROR: Toegang geweigerd. Je mag alleen bestanden binnen de projectmap aanmaken of wijzigen.";
+                }
+                else
+                {
+                    // Human-in-the-Loop (HITL): vraag expliciete goedkeuring aan de gebruiker
+                    Console.WriteLine("\n--- [HUMAN-IN-THE-LOOP GOEDKEURING] ---");
+                    Console.WriteLine($"Bestand : {fileName}");
+                    Console.WriteLine($"Inhoud  :\n{content}");
+                    Console.WriteLine("---------------------------------------");
+                    Console.Write("Wil je dit bestand opslaan? (Y/N): ");
+
+                    var approval = Console.ReadLine()?.Trim();
+
+                    if (string.Equals(approval, "Y", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _fileTool.WriteFile(requestedPath, content);
+                        Console.WriteLine($"[Goedgekeurd]: Bestand '{fileName}' is opgeslagen.");
+                        toolResultData = $"SUCCESS: Het bestand '{fileName}' is goedgekeurd door de gebruiker en succesvol opgeslagen.";
+                    }
+                    else
+                    {
+                        Console.WriteLine("[Geweigerd]: Schrijfactie geannuleerd door de gebruiker.");
+                        toolResultData = $"REJECTED: De gebruiker heeft het opslaan van '{fileName}' geweigerd.";
+                    }
+                }
+            }
+        }
 
         var observationMessage = $"Tool '{toolCall.ToolName}' returned:\n{toolResultData}\nNow answer the user's question based on this.";
         _conversationHistory.Add(new ChatMessage("user", observationMessage));

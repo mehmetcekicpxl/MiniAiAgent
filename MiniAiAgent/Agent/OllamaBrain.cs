@@ -8,17 +8,21 @@ public class OllamaBrain
 {
     private readonly OllamaApiClient _ollama;
 
+    // Strenge systeeminstructies inclusief WriteFile tool
     public const string SystemPrompt =
-       "You are an AI assistant in a C# project.\n" +
-        "You have access to two tools:\n" +
+        "You are an AI assistant in a C# project.\n" +
+        "You have access to three tools:\n" +
         "1. 'ListFiles': To list all files in the project.\n" +
-        "2. 'ReadFile': To read the content of a specific file.\n\n" +
+        "2. 'ReadFile': To read the content of a specific file.\n" +
+        "3. 'WriteFile': To create or overwrite a file with specific content.\n\n" +
         "STRICT RULES:\n" +
         "- NEVER guess if a file exists or not. ALWAYS use ReadFile to check it.\n" +
-        "- If the user asks to read, check, or open ANY file (even politely like 'can you read' or 'okur musun'), respond ONLY with:\n" +
+        "- If the user asks to read, check, or open ANY file, respond ONLY with:\n" +
         "TOOL: ReadFile | fileName: <filename>\n" +
         "- If the user wants to list or see project files, respond ONLY with:\n" +
         "TOOL: ListFiles\n" +
+        "- If the user asks to create, write, or save a file, respond ONLY with:\n" +
+        "TOOL: WriteFile | fileName: <filename> | content: <file_content>\n" +
         "- NEVER output your internal thinking, English analysis, or LaTeX formatting (like \\boxed).\n" +
         "- For normal conversation or after receiving tool results, answer concisely in the user's language.";
 
@@ -91,6 +95,25 @@ public class OllamaBrain
                     call.Arguments["fileName"] = parts[1].Trim();
                 }
             }
+            return (call, rawResponse);
+        }
+        // Verwerk de WriteFile tool-aanroep met bestandsnaam en inhoud
+        if (rawResponse.StartsWith("TOOL: WriteFile", StringComparison.OrdinalIgnoreCase))
+        {
+            var call = new ToolCall { ToolName = "WriteFile" };
+
+            if (rawResponse.Contains("fileName:") && rawResponse.Contains("content:"))
+            {
+                var afterFileName = rawResponse.Split("fileName:", 2)[1];
+                var parts = afterFileName.Split("| content:", 2, StringSplitOptions.TrimEntries);
+
+                if (parts.Length == 2)
+                {
+                    call.Arguments["fileName"] = parts[0].Trim();
+                    call.Arguments["content"] = parts[1].Trim();
+                }
+            }
+
             return (call, rawResponse);
         }
 
