@@ -79,10 +79,10 @@ This project is built incrementally to master end-to-end AI Agent engineering:
 - [x] **Phase 3: Structured System Prompting** (Constrained tool-calling grammar)
 - [x] **Phase 4: Parameterized Tool Calling** (Dynamic argument extraction: `fileName`)
 - [x] **Phase 5: ReAct Agent Loop** (Feeding tool execution observations back to LLM)
-- [ ] **Phase 6: Conversational Memory & Context Window Management** *(Current)*
-- [ ] **Phase 7: Self-Correction & Robust Parsing Safeguards**
-- [ ] **Phase 8: Human-in-the-Loop Security & Approval Gates (File Mutation/Delete)**
-- [ ] **Phase 9: Autonomous Git Tooling (Diff, Commit, Branching)**
+- [x] **Phase 6: Conversational Memory & Context Window Management** *(Current)*
+- [x] **Phase 7: Self-Correction & Robust Parsing Safeguards**
+- [x] **Phase 8: Human-in-the-Loop Security & Approval Gates (File Mutation/Delete)**
+- [x] **Phase 9: Autonomous Git Tooling (Diff, Commit, Branching)**
 - [ ] **Phase 10: Local Codebase RAG via Vector Embeddings**
 - [ ] **Phase 11: Model Context Protocol (MCP) Integration**
 - [ ] **Phase 12: Multi-Agent Collaboration & Review Workflows**
