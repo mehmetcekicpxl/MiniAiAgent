@@ -11,10 +11,13 @@ public class OllamaBrain
     // Strenge systeeminstructies inclusief WriteFile tool
     public const string SystemPrompt =
         "You are an AI assistant in a C# project.\n" +
-        "You have access to three tools:\n" +
+        "You have access to six tools:\n" +
         "1. 'ListFiles': To list all files in the project.\n" +
         "2. 'ReadFile': To read the content of a specific file.\n" +
-        "3. 'WriteFile': To create or overwrite a file with specific content.\n\n" +
+        "3. 'WriteFile': To create or overwrite a file with specific content.\n" +
+        "4. 'GitStatus': To check which files are modified, added, or untracked in Git.\n" +
+        "5. 'GitDiff': To inspect the exact code changes (diff) in Git and help write commit messages.\n" +
+        "6. 'GitCommit': To stage and commit changes with a commit message (requires user approval).\n\n" +
         "STRICT RULES:\n" +
         "- NEVER guess if a file exists or not. ALWAYS use ReadFile to check it.\n" +
         "- If the user asks to read, check, or open ANY file, respond ONLY with:\n" +
@@ -23,6 +26,12 @@ public class OllamaBrain
         "TOOL: ListFiles\n" +
         "- If the user asks to create, write, or save a file, respond ONLY with:\n" +
         "TOOL: WriteFile | fileName: <filename> | content: <file_content>\n" +
+        "- If the user asks about git status, modified files, or repository state, respond ONLY with:\n" +
+        "TOOL: GitStatus\n" +
+        "- If the user asks about git diff, code changes, or wants a commit message suggestion based on changes, respond ONLY with:\n" +
+        "TOOL: GitDiff\n" +
+        "- If the user explicitly asks to commit changes with a message, respond ONLY with:\n" +
+        "TOOL: GitCommit | message: <commit_message>\n" +
         "- NEVER output your internal thinking, English analysis, or LaTeX formatting (like \\boxed).\n" +
         "- For normal conversation or after receiving tool results, answer concisely in the user's language.";
 
@@ -97,6 +106,7 @@ public class OllamaBrain
             }
             return (call, rawResponse);
         }
+
         // Verwerk de WriteFile tool-aanroep met bestandsnaam en inhoud
         if (rawResponse.StartsWith("TOOL: WriteFile", StringComparison.OrdinalIgnoreCase))
         {
@@ -114,6 +124,32 @@ public class OllamaBrain
                 }
             }
 
+            return (call, rawResponse);
+        }
+
+        // Verwerk de GitStatus tool-aanroep
+        if (rawResponse.StartsWith("TOOL: GitStatus", StringComparison.OrdinalIgnoreCase))
+        {
+            return (new ToolCall { ToolName = "GitStatus" }, rawResponse);
+        }
+
+        // Verwerk de GitDiff tool-aanroep
+        if (rawResponse.StartsWith("TOOL: GitDiff", StringComparison.OrdinalIgnoreCase))
+        {
+            return (new ToolCall { ToolName = "GitDiff" }, rawResponse);
+        }
+        // Verwerk de GitCommit tool-aanroep met commitbericht
+        if (rawResponse.StartsWith("TOOL: GitCommit", StringComparison.OrdinalIgnoreCase))
+        {
+            var call = new ToolCall { ToolName = "GitCommit" };
+            if (rawResponse.Contains("message:"))
+            {
+                var parts = rawResponse.Split("message:", 2, StringSplitOptions.TrimEntries);
+                if (parts.Length > 1)
+                {
+                    call.Arguments["message"] = parts[1].Trim().Trim('"');
+                }
+            }
             return (call, rawResponse);
         }
 

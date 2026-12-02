@@ -9,11 +9,13 @@ public class AiAgent
     private readonly string _projectDirectory;
     private readonly OllamaBrain _brain;
     private readonly List<ChatMessage> _conversationHistory = new();
+    private readonly GitTool _gitTool;
 
     public AiAgent(string projectDirectory)
     {
         _fileTool = new FileTool();
         _projectDirectory = projectDirectory;
+        _gitTool = new GitTool(projectDirectory);
         _brain = new OllamaBrain();
 
         _conversationHistory.Add(new ChatMessage("system", OllamaBrain.SystemPrompt));
@@ -134,6 +136,54 @@ public class AiAgent
                         Console.WriteLine("[Geweigerd]: Schrijfactie geannuleerd door de gebruiker.");
                         toolResultData = $"REJECTED: De gebruiker heeft het opslaan van '{fileName}' geweigerd.";
                     }
+                }
+            }
+        }
+        else if (toolCall.ToolName == "GitStatus")
+        {
+            Console.WriteLine("Git status wordt gecontroleerd...");
+            toolResultData = _gitTool.GetStatus();
+        }
+        else if (toolCall.ToolName == "GitDiff")
+        {
+            Console.WriteLine("Git diff (codewijzigingen) wordt opgehaald...");
+            toolResultData = _gitTool.GetDiff();
+        }
+        else if (toolCall.ToolName == "GitCommit")
+        {
+            if (!toolCall.Arguments.TryGetValue("message", out var commitMessage) || string.IsNullOrWhiteSpace(commitMessage))
+            {
+                toolResultData = "ERROR: Geen commitbericht opgegeven voor GitCommit.";
+            }
+            else
+            {
+                // Human-in-the-Loop (HITL): vraag expliciete goedkeuring vóór git add & commit
+                Console.WriteLine("\n--- [HUMAN-IN-THE-LOOP GIT GOEDKEURING] ---");
+                Console.WriteLine($"Actie   : git add . && git commit");
+                Console.WriteLine($"Bericht : {commitMessage}");
+                Console.WriteLine("-------------------------------------------");
+                Console.Write("Wil je deze wijzigingen nu committen? (Y/N): ");
+
+                var approval = Console.ReadLine()?.Trim();
+
+                if (string.Equals(approval, "Y", StringComparison.OrdinalIgnoreCase))
+                {
+                    var result = _gitTool.StageAndCommit(commitMessage);
+                    if (result.StartsWith("ERROR:"))
+                    {
+                        Console.WriteLine($"[Git Fout]: {result}");
+                        toolResultData = result;
+                    }
+                    else
+                    {
+                        Console.WriteLine($"[Gecommit]: {result}");
+                        toolResultData = $"SUCCESS: Wijzigingen zijn succesvol gecommit met bericht: '{commitMessage}'.";
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("[Geweigerd]: Git commit geannuleerd door de gebruiker.");
+                    toolResultData = "REJECTED: De gebruiker heeft de Git commit geweigerd.";
                 }
             }
         }
