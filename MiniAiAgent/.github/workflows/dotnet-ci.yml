@@ -1,0 +1,32 @@
+# Automatische CI-pipeline voor MiniAiAgent (.NET 8)
+name: .NET CI Build
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  build:
+    # Draait op een virtuele Ubuntu-machine van GitHub
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Haal de broncode op uit de repository
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 2. Installeer .NET 8 SDK op de build-server
+    - name: Setup .NET 8
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 8.0.x
+
+    # 3. Herstel alle NuGet-pakketten (zoals OllamaSharp)
+    - name: Restore dependencies
+      run: dotnet restore
+
+    # 4. Bouw het project in Release-modus om compilatiefouten op te sporen
+    - name: Build project
+      run: dotnet build --no-restore --configuration Release
